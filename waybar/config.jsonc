@@ -1,0 +1,85 @@
+{
+  "layer": "top",
+  "position": "top",
+  "height": 36,
+  "spacing": 0,
+
+  "modules-left": ["hyprland/workspaces"],
+  "modules-center": ["hyprland/window"],
+  "modules-right": ["custom/temperature", "tray", "clock", "pulseaudio", "network", "backlight", "battery"],
+
+  "hyprland/workspaces": {
+    "format": "{icon}",
+    "format-icons": {
+      "active": "◉",
+      "default": "○"
+    },
+    "on-click": "activate",
+    "on-scroll-up": "hyprctl dispatch workspace -1",
+    "on-scroll-down": "hyprctl dispatch workspace +1",
+    "all-outputs": false,
+    "sort-by-number": true
+  },
+
+  "hyprland/window": {
+    "max-length": 50,
+    "separate-outputs": true,
+    "rewrite": {
+      "(lemur:.*):\\s*": "",
+      "(.*) - Mozilla Firefox": "$1",
+      "(.*) - Alacritty": "Terminal"
+    }
+  },
+
+  "custom/temperature": {
+    "format": "{}°C",
+    "exec": "awk '{print int($1/1000)}' /sys/devices/platform/coretemp.0/hwmon/hwmon4/temp1_input",
+    "interval": 15,
+    "tooltip": false
+  },
+
+  "tray": {
+    "icon-size": 16,
+    "spacing": 6
+  },
+
+  "clock": {
+    "format": "{:%H:%M %a %e}",
+    "timezone": "America/New_York",
+    "tooltip": false
+  },
+
+  "pulseaudio": {
+    "scroll-step": 5,
+    "format": "🔊 {volume}%",
+    "format-muted": "🔈 muted",
+    "on-click": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
+    "on-scroll-up": "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%+",
+    "on-scroll-down": "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-",
+    "max-volume": 100,
+    "tooltip": false
+  },
+
+  "network": {
+    "format-wifi": "{icon} {essid}",
+    "format-ethernet": "🔌 connected",
+    "format-disconnected": "⚠ disconnected",
+    "interval": 5,
+    "tooltip": true
+  },
+
+  "backlight": {
+    "format": "☀ {}%",
+    "device": "intel_backlight",
+    "on-scroll-up": "brightnessctl set +1",
+    "on-scroll-down": "brightnessctl set 1%-",
+    "tooltip": false
+  },
+
+  "battery": {
+    "format": "{icon} {capacity}%",
+    "format-icons": ["🔋", "🪫"],
+    "states": {"good": 90},
+    "tooltip-format": "{time}\n{capacity}%"
+  }
+}

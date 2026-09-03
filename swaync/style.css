@@ -1,0 +1,42 @@
+/* Catppuccin Mocha override — swaync always loads
+   /etc/xdg/swaync/style.css first, then this file on top (confirmed via
+   its own startup log), so we only need to redefine the CSS vars/
+   @define-colors the stock sheet is built on. No @import needed. */
+
+:root {
+  --cc-bg: rgba(30, 30, 46, 0.85);            /* base */
+  --noti-border-color: rgba(203, 166, 247, 0.3); /* mauve */
+  --noti-bg: 30, 30, 46;                       /* base */
+  --noti-bg-alpha: 0.9;
+  --noti-bg-darker: rgb(24, 24, 37);           /* crust */
+  --noti-bg-hover: rgb(49, 50, 68);            /* surface0 */
+  --noti-bg-focus: rgba(69, 71, 90, 0.6);      /* surface1 */
+  --noti-close-bg: rgb(69, 71, 90);            /* surface1 */
+  --noti-close-bg-hover: rgb(88, 91, 112);     /* surface2 */
+  --text-color: rgb(205, 214, 244);            /* text */
+  --text-color-disabled: rgb(127, 132, 156);   /* overlay1 */
+  --bg-selected: rgb(203, 166, 247);           /* mauve */
+  --border-radius: 12px;
+}
+
+@define-color cc-bg rgba(30, 30, 46, 0.85);
+@define-color noti-border-color rgba(203, 166, 247, 0.3);
+@define-color noti-bg rgba(30, 30, 46, 0.9);
+@define-color noti-bg-opaque rgb(30, 30, 46);
+@define-color noti-bg-darker rgb(24, 24, 37);
+@define-color noti-bg-hover rgb(49, 50, 68);
+@define-color noti-bg-hover-opaque rgb(49, 50, 68);
+@define-color noti-bg-focus rgba(69, 71, 90, 0.6);
+@define-color noti-close-bg rgba(88, 91, 112, 0.6);
+@define-color noti-close-bg-hover rgba(108, 112, 134, 0.6);
+@define-color text-color rgb(205, 214, 244);
+@define-color text-color-disabled rgb(127, 132, 156);
+@define-color bg-selected rgb(203, 166, 247);
+
+/* Urgency accents */
+.notification-row .notification-background .notification.critical {
+  border: 1px solid rgba(243, 139, 168, 0.5); /* red */
+}
+.notification-row .notification-background .notification.low {
+  border: 1px solid rgba(88, 91, 112, 0.5); /* surface2 */
+}

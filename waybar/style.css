@@ -1,0 +1,63 @@
+* {
+  border: none;
+  border-radius: 0;
+  font-family: "MesloLGSDZ Nerd Font Mono", monospace;
+  font-size: 13px;
+  min-height: 0;
+}
+
+#waybar {
+  background: transparent;
+  color: #cdd6f4;
+}
+
+/* Bento block for all modules */
+.module,
+#workspaces, #window, #temperature, #tray,
+#clock, #pulseaudio, #network, #backlight, #battery {
+  background: rgba(20, 20, 28, 0.75);
+  border-radius: 10px;
+  padding: 4px 10px;
+  margin-left: 6px;
+  border: 1px solid rgba(137, 180, 250, 0.08);
+}
+
+.module:first-child,
+#workspaces:first-child {
+  margin-left: 0;
+}
+
+/* Window title — slightly lighter block */
+#hyprland-window {
+  background: rgba(30, 30, 46, 0.75);
+  padding: 4px 14px;
+}
+
+#window {
+  background: rgba(20, 20, 28, 0.75);
+  padding: 4px 14px;
+}
+
+/* Workspaces — active highlight */
+button {
+  color: #6c7086;
+}
+
+button.active {
+  color: #89b4fa;
+}
+
+#workspaces button {
+  padding: 0 2px;
+}
+
+/* Temp color states */
+#temperature.warning {
+  background: rgba(249, 226, 175, 0.15);
+  border-color: rgba(249, 226, 175, 0.3);
+}
+
+#temperature.critical {
+  background: rgba(243, 139, 168, 0.15);
+  border-color: rgba(243, 139, 168, 0.3);
+}

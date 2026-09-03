@@ -10,12 +10,24 @@
   - [chmod -R 0700 ~/.gnupg, setting permissions on gnupg folder]
 
 - link:
-    ~/.alacritty.yml: alacritty.yml
+    ~/.config/alacritty/alacritty.toml:
+      create: true
+      path: alacritty/alacritty.toml
+      relink: true
     ~/.antigen.zsh: antigen/antigen.zsh
     ~/.antigen: antigen/
     ~/.bin: bin
     ~/.cbtrc: cbtrc
-    ~/.config/spaceship.zsh: spaceship.zsh
+    ~/.config/hypr/hyprland.conf: hypr/hyprland.conf
+    ~/.config/hypr/hypridle.conf: hypridle/hypridle.conf
+    ~/.config/hypr/hyprlock.conf: hyprlock/hyprlock.conf
+    ~/.config/hypr/hyprpaper.conf: hyprpaper/hyprpaper.conf
+    ~/.config/hypr/mocha-wallpaper.jpg: hyprpaper/mocha-wallpaper.jpg
+    ~/.config/waybar/config.jsonc: waybar/config.jsonc
+    ~/.config/waybar/style.css: waybar/style.css
+    ~/.config/wofi/config: wofi/config
+    ~/.config/wofi/style.css: wofi/style.css
+    ~/.config/swaync/style.css: swaync/style.css
     ~/.dotfiles: ''
     ~/.gitconfig: gitconfig
     ~/.gitignore_global: gitignore_global

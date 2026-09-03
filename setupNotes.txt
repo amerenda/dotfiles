@@ -1,0 +1,457 @@
+# lemp12 (System76 Lemur 12 Pro / galp12) Setup Notes — 2026-05-15
+# Target: eventual Ansible playbook
+
+## Alacritty Config Fix
+- ~/.config/alacritty/alacritty.toml had a raw form-feed byte (0x0C) on line 13 in the paste binding's `chars` field
+- Fixed by removing the invalid entry and keeping clean Copy/Paste action bindings
+- Note: filename corruption bug on this system — alacritty.toml gets written as "alacrittoml" via Bash/Write tools. Must create via direct tee or manual edit
+
+## Font Installation (Fira Code)
+- ttf-fira-code was in pacman cache but not extracted (sudo extraction failed)
+- Installed via: `sudo pacman -S ttf-fira-common ttf-fira-code` then `fc-cache -f`
+- Alacritty config references Fira Code family, size 12.0
+- Without this, alacritty falls back to non-monospaced fonts causing terrible rendering
+
+## Zsh + Antigen + Spaceship Prompt Fix
+- Dotfiles use antigen (not oh-my-zsh) for plugin management under ~/.antigen/
+- .zsh and .antigen are symlinks to ~/projects/dotfiles/zsh and ~/projects/dotfiles/antigen
+- Problem: Spaceship v4.x uses npm-style bundle structure — no `.plugin.zsh` at root
+- Antigen couldn't find the entry point, so `spaceship::prompt` function was never defined
+- Fix in zsh/plugins.zsh: changed to explicit bundle call with entry point:
+  ```
+  antigen bundle spaceship-prompt/spaceship-prompt spaceship.zsh
+  ```
+
+## Caps Lock → Escape via evremap
+- No System76 EC firmware support for key remap on galp12 (system76_acpi loads but exposes no parameters)
+- Installed evremap-git from AUR (`yay`) — keyboard remapper at evdev layer, works system-wide (Wayland/X11/console)
+- Config: /etc/evremap.toml (flat file — AUR service expects this path, NOT /etc/evremap/config.toml)
+  ```toml
+  device_name = "AT Translated Set 2 keyboard"
+  phys = "isa0060/serio0/input0"
+
+  [[remap]]
+  input = ["KEY_CAPSLOCK"]
+  output = ["KEY_ESC"]
+  ```
+- Systemd service: /usr/lib/systemd/system/evremap.service (from AUR package)
+  - Uses `bash -c` wrapper around the evremap command
+  - Watches /etc/evremap.toml for config changes
+
+## Packages to Track
+- evremap-git | AUR | 2026-05-15 | Caps lock remapping
+
+## Files Created/Modified This Session
+- ~/.config/alacritty/alacritty.toml — fixed paste binding (raw byte corruption)
+- ~/projects/dotfiles/zsh/plugins.zsh — added explicit spaceship bundle with entry point
+- /etc/evremap.toml — evremap config for capslock→esc
+- /home/alex/projects/dotfiles/setup-evremap.sh — setup script (updated to use correct /etc/evremap.toml path)
+- ~/projects/dotfiles/packages.txt — package tracker
+
+## Gotchas / Notes for Ansible Conversion
+- File corruption issue: Write tool creates "alacrittoml" instead of "alacritty.toml". Avoid using Write/Bash for this file.
+- evremap config MUST be at /etc/evremap.toml (flat), not a subdirectory, to match AUR service file expectations
+- The setup-evremap.sh script needs the sed command fixed before use (syntax error on line 23)
+
+## 2026-08-06 — Adaptive brightness stepping (lemp12)
+- Problem: fn+F8/F9 brightness keys stuck at 11% floor. acpi_video0 backlight
+  only has 19 raw levels; old binding used `brightnessctl -e4 -n2 set 5%±`,
+  where -n2 hardcoded a minimum raw value of 2 (=11%).
+- Fix: added ~/projects/dotfiles/scripts/brightness-step.sh (symlinked at
+  ~/.scripts/brightness-step.sh), which steps brightness in raw units with
+  size scaled to current level — 3 raw (~16%) above 60%, 2 raw (~10%) between
+  25-60%, 1 raw (~5%) below 25%. Floor is raw 1 (~5%), no longer 11%.
+- Updated ~/projects/dotfiles/hypr/hyprland.conf XF86MonBrightness{Up,Down}
+  binds to call the script instead of the old brightnessctl one-liner.
+- No new packages; brightnessctl was already installed.
+
+## 2026-08-06 (cont'd) — Sub-hardware-floor dimming down to 1%
+- Hardware floor was ~5% (raw 1 of 19 levels on acpi_video0) — no raw value
+  maps to 1%, so true 1% needs software dimming layered on top.
+- Installed wl-gammarelay-rs (AUR) — Wayland gamma-control daemon, exposes a
+  DBus interface (rs.wl-gammarelay / rs.wl.gammarelay, Brightness property
+  0.0-1.0) to dim the rendered image continuously without touching the
+  backlight or flickering.
+- Added `exec-once = wl-gammarelay-rs run` to hyprland.conf autostart.
+- Rewrote ~/projects/dotfiles/scripts/brightness-step.sh: once hardware hits
+  its floor (raw 1, ~5.3%), further "down" presses reduce the gammarelay
+  Brightness multiplier in ~1%-effective steps down to a 1% floor; "up"
+  presses climb back to multiplier 1.0 (i.e. back to ~5.3% hardware) before
+  handing control back to the normal tiered hardware stepping.
+- Tested full down/up sweep via the script directly; confirmed effective %
+  reaches ~1% and climbs back out cleanly. Restored brightness (11%) and
+  gammarelay multiplier (1.0) to pre-test state afterward.
+
+## NordVPN Install — 2026-08-10
+- Installed nordvpn-bin 5.2.0 from AUR via paru (not in official CachyOS/Arch repos)
+- Enabled daemon: `sudo systemctl enable --now nordvpnd`
+- Added user to group: `sudo gpasswd -a alex nordvpn` (group membership requires logout/relogin or reboot to take effect)
+- Next steps for user: `nordvpn login` (opens browser for auth), then `nordvpn connect`
+
+## Lid-close sleep/lock fix — 2026-08-15
+- Diagnosed via journal history: lid-close was correctly triggering
+  `systemd-logind` -> "Suspending..." -> `PM: suspend entry (deep)`, but the
+  machine never actually dropped into low power — battery drained from full
+  to ~6% over ~2.5 days and the box needed a cold boot instead of a resume.
+  Root cause: System76 Lemur Pro (lemp12) needs `system76-power` for correct
+  EC/suspend behavior; it wasn't installed.
+- Installed `system76-power` (official cachyos repo, not AUR). Confirmed
+  `system76_acpi` kernel module is already in-tree (kernel 7.0.8, driver
+  built in since <5.16 is no longer relevant) — system76-acpi-dkms and
+  system76-io-dkms are NOT needed on this machine.
+- Enabled + started `com.system76.PowerDaemon.service`
+  (`sudo systemctl enable --now com.system76.PowerDaemon.service`).
+- Fixed a separate dotfiles bug that was silently breaking lock-on-lid-close:
+  `install.conf.yaml` symlinked `hypridle.conf`/`hyprlock.conf` into
+  `~/.config/hypridle/` and `~/.config/hyprlock/`, but both binaries only
+  read from `~/.config/hypr/`. hypridle was crashing on every launch
+  ("Could not find config...") so it never ran, so its
+  `before_sleep_cmd = hyprlock` hook never fired. Corrected the yaml to
+  link both files into `~/.config/hypr/`, removed the old orphaned
+  `~/.config/hypridle/` and `~/.config/hyprlock/` dirs, re-ran
+  `./install`, restarted hypridle — confirmed it now finds its config,
+  binds Wayland/dbus, and inhibits sleep correctly.
+- Net effect: lid-close should now both suspend properly (power daemon
+  fix) and auto-lock via hypridle's before_sleep_cmd (symlink fix) as one
+  combined result. logind.conf itself needed no changes — HandleLidSwitch
+  was already at its correct default (suspend).
+- User should test physically (close lid, wait, reopen) to confirm resume
+  + lock screen, and watch battery drain over the next sleep cycle.
+
+## Catppuccin Mocha ricing pass — 2026-08-15
+Full-stack reskin to Catppuccin Mocha w/ mauve accent (matches existing
+waybar, which was already partially Mocha-themed before this pass).
+
+- Wallpaper: hyprpaper had NO config at all (running with nothing set).
+  Added hyprpaper.conf + a Mocha wallpaper (abstract-swirls.jpg from
+  github.com/orangci/walls-catppuccin-mocha, saved as
+  hyprpaper/mocha-wallpaper.jpg), linked to ~/.config/hypr/.
+- Hyprland: col.active_border -> mauve rgba(cba6f7ee), col.inactive_border
+  -> surface2 rgba(585b70aa). Added XCURSOR_THEME/HYPRCURSOR_THEME/
+  GTK_THEME env vars.
+- hyprlock: background now points at the same Mocha wallpaper; text/
+  input-field colors switched from plain white/generic to Mocha
+  text/mauve/green/red.
+- Installed (AUR via yay): colloid-catppuccin-gtk-theme-git,
+  catppuccin-cursors-mocha, btop-theme-catppuccin, sddm-theme-catppuccin-git.
+- GTK: theme = Colloid-Purple-Dark-Catppuccin (Purple = closest Colloid
+  accent name to Catppuccin's Mauve), icons = Papirus-Dark (already
+  installed, standard Catppuccin pairing, no new package needed), cursor
+  = catppuccin-mocha-mauve-cursors. Set via ~/.config/gtk-3.0 + gtk-4.0
+  settings.ini (gtk4.0 libadwaita assets symlinked per package's own
+  install instructions) AND gsettings (belt & suspenders since Hyprland
+  has no settings daemon reading one source of truth).
+- btop: color_theme = catppuccin_mocha in ~/.config/btop/btop.conf.
+- SDDM: [Theme] Current=catppuccin-mocha-mauve added to /etc/sddm.conf.
+  NOTE: SDDM has [Autologin] Session=hyprland configured, so this theme
+  is essentially never seen in normal boot — only on logout-to-DM or if
+  autologin ever gets disabled. Left in for completeness/consistency.
+- wofi: was ALREADY fully Mocha-styled but as untracked live files in
+  ~/.config/wofi (not in the dotfiles repo at all). Copied into
+  dotfiles/wofi/ and linked properly so it's now version-controlled.
+- swaync: was completely unstyled (using /etc/xdg/swaync stock css).
+  swaync loads /etc/xdg/swaync/style.css then the user's
+  ~/.config/swaync/style.css on top (confirmed via its startup log), so
+  the new dotfiles/swaync/style.css only needs to redefine the CSS
+  custom-properties/@define-colors the stock sheet is built on — no full
+  rewrite needed.
+- alacritty: alacritty.toml existed only as a live untracked regular file
+  at ~/.config/alacritty/ with Nord-ish colors and an install.conf.yaml
+  entry pointing at a nonexistent dotfiles source (silently failing every
+  `./install` run). Created dotfiles/alacritty/alacritty.toml with the
+  same window/font/keybind settings plus full Catppuccin Mocha color
+  palette, fixed the broken link.
+- Live-applied without a logout: hyprctl reload, hyprctl setcursor,
+  waybar/swaync/hyprpaper restarted. GTK env vars need a fresh Hyprland
+  session (next login) to fully propagate to already-running apps.
+
+## Suspend battery drain (real fix) — 2026-08-16
+- 2026-08-15's "install system76-power" fix did NOT solve the underlying
+  problem — it recurred the very same night. Journal showed: lid closed
+  18:34, `PM: suspend entry (deep)` logged successfully, then the boot's
+  journal just stops — no resume, no crash message. Next journal entry is
+  a cold boot at 07:11 the next morning (~12.5h later). Battery was at
+  ~96% before that sleep and 0% (forced shutdown) by morning. An earlier
+  suspend that same evening (13:59-18:16, ~4h17m) resumed completely
+  normally, so the mechanism *can* work — this was a drain-rate problem,
+  not a lid/logind-config problem. Math: ~93% of a 71Wh battery in ~12.5h
+  is roughly 4W average draw while "suspended" — far too high for real S3
+  (should be well under 1W); consistent with genuine idle-with-screen-off
+  power draw, i.e. the EC likely wasn't actually cutting power despite the
+  kernel reporting a clean "deep" entry.
+- Root cause theory: `/sys/power/mem_sleep` was `s2idle [deep]` (deep/S3
+  selected). Many laptops from ~2020+ (this Lemur Pro is a 2024 model)
+  only get OEM power validation for s2idle (Modern Standby) under Windows;
+  the legacy ACPI S3 "deep" path is present but the EC firmware doesn't
+  properly cut power on it. This matches the symptom exactly.
+- Fix: switched to s2idle.
+  - Persistent: added `mem_sleep_default=s2idle` to
+    `KERNEL_CMDLINE[default]` in /etc/default/limine, then
+    `sudo limine-update` to regenerate /boot/limine.conf (rebuilt both
+    linux-cachyos and linux-cachyos-lts entries; snapshot/rescue boot
+    entries intentionally keep the old cmdline).
+  - Live (no reboot needed): `echo s2idle | sudo tee /sys/power/mem_sleep`
+    — this file is runtime read/write and takes effect on the next
+    suspend immediately, independent of the kernel cmdline default.
+  - Verified mechanically with `sudo rtcwake -m mem -s 20`: journal showed
+    clean `PM: suspend entry (s2idle)` -> `PM: suspend exit`.
+- NOT yet verified: actual drain rate under s2idle. Couldn't test for real
+  because the laptop was plugged into AC and charging (battery was at
+  ~3-5% from the overnight drain) — charging masks any suspend power draw
+  in the energy readings, and unplugging to test needed to wait until
+  there was enough charge to spare. Needs a real unplugged lid-close test
+  (ideally overnight or a few hours) to confirm the fix actually holds.
+  If s2idle drain turns out to be just as bad, next things to check:
+  fwupdmgr firmware update (fwupdmgr isn't installed on this system, no
+  BIOS/EC update check has been done yet), and USB wake sources (XHCI
+  shows enabled for wake in /proc/acpi/wakeup — worth testing with it
+  disabled if s2idle alone doesn't fix it).
+
+## Suspend battery drain, part 3: s2idle also confirmed broken — 2026-08-19
+- The unplugged real-world test happened by accident: lid closed 2026-08-17
+  22:16 (`PM: suspend entry (s2idle)`), laptop not reopened until 2026-08-19
+  ~21:20 (~47h later). Battery was at 0% — cold boot, not a resume. So the
+  2026-08-16 s2idle switch did NOT fix the drain either. This is not a
+  lid/logind-config issue (HandleLidSwitch=suspend fires correctly every
+  time) — it's a platform power-state issue.
+- Installed `powertop` (pacman, cachyos-extra-v3) for wakeup analysis.
+- Root cause isolated via `/sys/kernel/debug/pmc_core/slp_s0_residency_usec`
+  (Intel Modern Standby diagnostic — tracks actual time spent in the SoC's
+  deepest idle state, S0ix). Result: **stayed at exactly 0** across every
+  `rtcwake -m mem -s 30` test run, no matter what — confirms the platform
+  never reaches S0ix at all under s2idle. This is the real mechanism behind
+  the drain: with S0ix never engaged, the whole machine idles at a multi-
+  watt floor for the entire time it's "suspended."
+- Tested and ruled out as the (sole) cause, since disabling each individually
+  did not get residency off 0:
+  - XHCI as an ACPI wake source (`/proc/acpi/wakeup`) — disabled, retested,
+    no change. Restored to enabled afterward (was the original state).
+  - A YubiKey (Yubikey 4, CCID+U2F+OTP) plugged into a USB port — was
+    pinned `power/control=on` / `runtime_status=active` even after forcing
+    `control=auto` (nothing in userspace had it open — not pcscd, which
+    isn't running here). Physically unplugging it did NOT restore residency
+    either, though it's still worth keeping unplugged during suspend since
+    CCID readers are a known general class of S0ix blocker.
+  - Bluetooth (`rfkill block bluetooth`) — no change.
+  - NVMe (`nvme0`, pci 01:00.0): ASPM L1 + L1 substates all enabled/healthy,
+    doesn't look like the blocker.
+  - Note: `pch_ip_power_gating_status` reads "On" for XHCI/CNVI right after
+    every `rtcwake` test — that's expected/not meaningful, since devices are
+    naturally reactivated during resume before the file gets read. Only
+    `slp_s0_residency_usec` (which accumulates, doesn't reset) is a
+    trustworthy signal here.
+- Working theory: this points toward a firmware/EC-level S0ix implementation
+  gap rather than a single misbehaving peripheral or driver — same root
+  category the 2026-08-16 note already flagged for "deep" mode, just now
+  confirmed for s2idle too. Still-untried next steps, in order of promise:
+  1. `fwupdmgr` — check for a BIOS/EC update (still never installed/checked
+     on this machine; System76 ships fwupd metadata for Lemur Pro).
+  2. A proper S0ix trace tool (`s2idle.py` / pm-graph / sleepgraph — not in
+     official repos, would need AUR via yay/paru) for a definitive
+     ACPI/driver-level report of what's blocking, instead of manual
+     peripheral-by-peripheral guessing.
+  3. Regardless of whether 1/2 find a fix: set up `suspend-then-hibernate`
+     as a hard safety net, since S0ix may not be fixable in software on this
+     firmware. NOT currently possible as-is — only swap present is `zram`
+     (RAM-backed, 23.3G), which can't hold a hibernation image; would need a
+     real disk-backed swapfile/partition sized to RAM (23Gi) plus
+     `resume=`/`resume_offset=` kernel params. Caps max drain regardless of
+     root cause.
+
+## Suspend battery drain, part 4: root cause found, it's expected — 2026-08-19/20
+- `fwupdmgr`: installed, refreshed LVFS metadata. No update available for
+  BIOS/EC (already latest published: 2024-07-08_926f73d) or the NVMe SSD.
+  Firmware-update path is a dead end for now.
+- Used `intel/pm-graph`'s `sleepgraph.py` (pulled straight from upstream
+  GitHub into scratch — the AUR `pm-graph` package is unmaintained since
+  2020/marked out-of-date, didn't trust its PKGBUILD) for a proper traced
+  suspend/resume. Note: sleepgraph's `-m mem` mode actually forces real S3
+  ("deep") for its own test regardless of the live `mem_sleep` selection —
+  had to rerun with `-m mem-s2idle` specifically to test what lid-close
+  actually does.
+- That correct-mode trace gave the real answer straight from the kernel:
+  `intel_pmc_core INT33A1:00: CPU did not enter Package C10!!! (Package C10
+  cnt=0x0)`, right after resume. The ACPI LPS0 handshake with firmware
+  succeeds cleanly both ways (`lps0 entry`/`lps0 exit` both report success)
+  — CPU package just never drops below C6, so S0ix is never reachable.
+  This matches every earlier `slp_s0_residency_usec=0` reading.
+- Confirmed via web search this is *known, officially-acknowledged Lemur Pro
+  behavior*, not a misconfigured peripheral: System76 states on their own
+  support channel that "normal battery drain is around 3-4% per hour when
+  suspended [under s2idle], as some devices still drain power even when
+  suspended." That's consistent with everything observed: a 71Wh battery at
+  3-4%/hr lasts roughly 25-33h suspended before hitting 0%, so the fatal
+  2026-08-17 22:16 → 2026-08-19 21:20 (~47h) closed-lid stretch was always
+  going to end at 0%, independent of the YubiKey/Bluetooth/XHCI tests (all
+  correctly came back negative — there's no single culprit device to fix).
+- Conclusion: stop chasing S0ix as a fixable bug on this firmware. The
+  actionable fix is capping *how long* the machine can stay in leaky
+  suspend — i.e. `suspend-then-hibernate` (see below) — not eliminating the
+  drain itself.
+- Rule of thumb going forward: assume ~3-4%/hr drain while the lid is
+  closed. Don't leave it closed unplugged for more than ~a day without
+  suspend-then-hibernate in place.
+
+## Suspend battery drain, part 5: suspend-then-hibernate safety net — 2026-08-20
+- Set up so a stuck/leaky s2idle suspend converts to a real hibernate
+  (power fully off) after 2h instead of draining the battery to 0% over a
+  multi-day closed lid. Doesn't fix the underlying S0ix gap (see part 4) —
+  caps the blast radius instead.
+- Root filesystem is btrfs w/ snapper managing `@` and friends (existing
+  layout: `@`, `@home`, `@root`, `@srv`, `@cache`, `@tmp`, `@log`, all
+  top-level siblings, all in /etc/fstab as `subvol=/@name`). Swapfile needs
+  its own subvolume with COW+compression off, or snapper snapshots/rollback
+  and compression both fight with it.
+  - Created `@swap` as a genuine top-level sibling subvolume (mounted the
+    real top level via `-o subvolid=5` first — a plain `btrfs subvolume
+    create /swap` from inside an already-mounted subvol nests it under `@`
+    instead, which was the first, corrected, attempt).
+  - fstab: `/swap` mounted `subvol=/@swap,defaults,noatime,nodatacow`
+    (no `compress=zstd:1` — nodatacow and compression are mutually
+    exclusive on btrfs anyway).
+  - Swapfile: `sudo btrfs filesystem mkswapfile --size 25g /swap/swapfile`
+    (the modern btrfs-progs v7.1 helper — handles NOCOW/pagesize/prealloc
+    correctly by itself, confirmed `lsattr` shows `C` set). Sized 25G
+    against ~23.3GiB RAM for headroom. Added both the subvol mount and
+    `/swap/swapfile none swap defaults 0 0` to fstab; `swapon` confirmed
+    active alongside the existing `zram0` (zram stays as-is for normal
+    runtime swap — it just can't hold a hibernation image since it's RAM-
+    backed, hence needing this real disk-backed file).
+  - Resume offset: `sudo btrfs inspect-internal map-swapfile -r
+    /swap/swapfile` → `17227364`. Added `resume=UUID=007d1770-6d36-4008-
+    8074-54508d6ab9ff resume_offset=17227364` to `KERNEL_CMDLINE[default]`
+    in /etc/default/limine (same file as the mem_sleep_default=s2idle edit
+    from part 2), `sudo limine-update` to rebuild. mkinitcpio HOOKS here
+    uses the `systemd` hook (not legacy `resume` hook) — that bundles
+    systemd-hibernate-resume-generator automatically, so no HOOKS change
+    needed for resume= to be picked up at boot.
+  - `/etc/systemd/sleep.conf.d/10-hibernate-delay.conf`: `HibernateDelaySec
+    =2h`, `HibernateOnACPower=no` (only auto-hibernate when actually
+    unplugged — on AC there's no drain risk, and staying in fast-resume
+    s2idle is nicer at a desk).
+  - `/etc/systemd/logind.conf`: `HandleLidSwitch=suspend-then-hibernate`
+    (was commented-out default `suspend`). `HandleLidSwitchExternalPower`
+    left commented (inherits the same value), so it fires from both
+    battery and AC — but `HibernateOnACPower=no` means AC just keeps
+    re-suspending instead of ever converting.
+- NOT YET LIVE-TESTED end-to-end (user chose to skip the real `rtcwake -m
+  disk` power-cycle test in this session — wanted to save work state
+  first). logind/sleep.conf changes also need a reboot (or a logind
+  restart, which is riskier mid-Wayland-session, avoided) to take effect.
+  Next session or whenever convenient: run `sudo rtcwake -m disk -s 45` (or
+  just `systemctl hibernate` and manually wake) to confirm it actually
+  resumes cleanly rather than booting fresh — that's the one part of this
+  that's unverified.
+
+## Idle timeouts: decoupled lock from DPMS — 2026-08-20
+- `~/projects/dotfiles/hypridle/hypridle.conf` (symlinked to
+  `~/.config/hypr/hypridle.conf`): lock timeout was 120s (2 min), same file
+  screen-off (DPMS) timeout was already 300s (5 min). User wanted DPMS to
+  stay at 5 min but lock pushed out to 30 min. Changed the lock listener's
+  `timeout` from 120 to 1800 — now matches the existing suspend listener's
+  1800s, which is fine since suspend's `before_sleep_cmd = hyprlock` would
+  lock anyway; the standalone lock listener firing at the same mark is
+  redundant but harmless.
+- Applied live via `pkill hypridle && hypridle &` (not a reboot) — verified
+  in its log output it re-registered the 3 rules with the new 1800s/300s/
+  1800s timeouts and re-inhibited sleep correctly.
+
+## Lid-close policy: replaced suspend-then-hibernate with a one-shot acpid check — 2026-08-30
+- Symptom: hibernating "too frequently", and suspend having frequent wake
+  events draining the battery. Root cause confirmed in
+  `journalctl -k -b <N>` across several boots (esp. boot -1, the night of
+  2026-08-21/22): `HandleLidSwitch=suspend-then-hibernate` +
+  `HibernateDelaySec=2h` (set up in the 2026-08-20 session, see above) was
+  waking the machine via RTC alarm every exactly 2h to re-check whether to
+  hibernate — repeating all night — and converting to a real hibernate once
+  on battery. That periodic wake-and-recheck cycle was itself the battery
+  drain, independent of whether it ultimately hibernated. Confirmed
+  hibernate/resume itself works cleanly now (clean "hibernation exit" in
+  today's journal) — the timer-based re-check policy was the problem, not
+  the hibernate mechanism.
+- New policy: decide once, at the moment the lid closes, no timer, no
+  recheck wake. Hibernate only if lid closed AND on battery (not AC) AND
+  capacity < 20%; otherwise suspend.
+- `/etc/systemd/logind.conf`: `HandleLidSwitch=suspend-then-hibernate` →
+  `ignore`; `HandleLidSwitchExternalPower` → `ignore` (was commented-out
+  default `suspend`). logind no longer handles the lid switch at all — its
+  built-in options don't support a battery-percentage condition, so this
+  is fully delegated to a custom acpid handler instead. Backed up old file
+  to `/etc/systemd/logind.conf.bak-2026-08-30`.
+- Removed `/etc/systemd/sleep.conf.d/10-hibernate-delay.conf`
+  (`HibernateDelaySec=2h`, `HibernateOnACPower=no`) — dead now that nothing
+  invokes `suspend-then-hibernate`. Backed up to
+  `/root/config-backups-2026-08-30/10-hibernate-delay.conf`.
+- Installed `acpid` (see packages.txt). `/etc/acpi/events/lid-custom`
+  matches `button/lid.*` → `/etc/acpi/lid-handler.sh`. That script reads
+  `/proc/acpi/button/lid/*/state`, no-ops on "open", and on "closed" checks
+  `/sys/class/power_supply/AC/online` and `.../BAT0/capacity`: hibernates
+  only if off AC and capacity < 20, else suspends. Logs its decision via
+  `logger -t lid-handler` (check with `journalctl -t lid-handler`).
+  acpid's own stock `/etc/acpi/events/anything` catch-all still matches lid
+  events too and routes to the distro-default `/etc/acpi/handler.sh`, but
+  that script only `logger`s lid open/close — confirmed no conflicting
+  action, left in place.
+- Pre-existing UPower critical-battery action (`/etc/UPower/UPower.conf`:
+  `PercentageCritical=5`, `PercentageAction=2`, `CriticalPowerAction=Auto`)
+  is untouched and still an independent safety net for the lid-open case —
+  it'll hibernate/act on genuinely critical battery regardless of lid
+  state. Not conditioned on lid, so no regression from this change.
+- NOT YET LIVE: `systemd-logind` still has the old `suspend-then-hibernate`
+  handler in memory (config file changes need a logind restart or reboot
+  to take effect) — same "riskier mid-Wayland-session" restart avoided as
+  the 2026-08-20 session. acpid is installed and enabled but left
+  *stopped* to avoid a double-fire window (old logind handler + new acpid
+  script both reacting to the same lid-close). To activate: `sudo
+  systemctl restart systemd-logind && sudo systemctl start acpid` (do both
+  together), or just let it pick up naturally on next reboot. Worth a
+  `journalctl -t lid-handler -f` test after activating to confirm it fires
+  as expected before trusting it unattended.
+
+## Battery capacity/AC sampler timer — 2026-09-01
+- Phase 1 item 3 of Areas/Lemp12/Plans/sleep-hibernate-diagnosis.md: added an
+  independent low-overhead sampler so future drain incidents have hard
+  start%/duration/end% data instead of reconstructing it from kernel suspend
+  timestamps after the fact.
+- `/usr/local/bin/battery-sample.sh`: appends
+  `<ISO timestamp> <BAT0 capacity> <AC online 0/1>` to `/var/log/battery-sample.log`.
+- `/etc/systemd/system/battery-sample.service` (oneshot) +
+  `battery-sample.timer` (OnBootSec=1min, OnUnitActiveSec=10min,
+  Persistent=true). Enabled + started live (`systemctl enable --now`), no
+  reboot needed — confirmed active/enabled and first sample logged
+  (`2026-09-01T21:11:03-04:00 68 0`).
+- Also re-verified live state matches config (Phase 1 item 1 in the plan):
+  acpid active/enabled, logind.conf reads `HandleLidSwitch=ignore` /
+  `HandleLidSwitchExternalPower=ignore`, current boot started 2026-09-01
+  18:10 (after the 2026-08-30 15:01 config edit) so logind's in-memory state
+  matches the file for real.
+- Still open: Phase 1 item 2 (live-fire lid-close test — needs Alex to
+  physically close the lid; journal is persistent so this can happen
+  whenever convenient, then check `journalctl -t lid-handler`) and Phase 2
+  (closing the ">20%, long closed-lid stretch" gap — needs Alex to pick an
+  option, not implemented unilaterally per the plan).
+
+## radio-off systemd-sleep hook (reduce s2idle drain without hibernating) — 2026-09-02
+- Alex asked for ways to cut sleep-state battery drain that don't involve
+  hibernating more aggressively. S0ix is confirmed firmware/EC-unfixable
+  (2026-08-19/20), so this targets a secondary, legitimate lever instead:
+  `rfkill list` showed WiFi (iwlwifi, PCI 00:14.3) and Bluetooth soft-unblocked
+  at all times, including during suspend — on hardware that can't reach real
+  S0ix, radios don't get power-gated by the platform on their own, so they
+  likely stay semi-active through the whole s2idle window.
+- Added `/usr/lib/systemd/system-sleep/radio-off.sh`: `rfkill block wifi
+  bluetooth` on pre-suspend/pre-hibernate, `rfkill unblock` on post-resume.
+  Logs via `logger -t radio-sleep-hook`. New file, no reboot needed.
+- Live-tested via `sudo rtcwake -m no -s 45` (arm RTC alarm only) followed by
+  `sudo systemctl suspend` (rtcwake's own `-m mem` bypasses systemd-sleep
+  entirely — writes directly to /sys/power/state — so it never invokes
+  /usr/lib/systemd/system-sleep hooks; had to go through systemctl suspend for
+  the hook to fire at all). Confirmed: `pre-suspend: wifi/bt blocked` logged,
+  suspend/resume cycle clean, `post-suspend: wifi/bt unblocked` logged, WiFi
+  (wlan0) reconnected within ~8s of resume.
+- Not yet measured whether this meaningfully reduces the %/hr drain rate —
+  expect a modest reduction at most (S0ix ceiling is still the dominant
+  factor, per the hard "don't re-relitigate S0ix" constraint in the plan).
+  Compare `battery-sample.timer`'s log across the next several real
+  sleep cycles against the pre-existing ~2.4-5%/hr baseline to see if it
+  helps.
