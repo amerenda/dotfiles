@@ -224,3 +224,38 @@ ksu() {
   kubectl -n "$ns" annotate externalsecret "$name" "force-sync=$(date +%s)" --overwrite \
     && kubectl -n "$ns" get externalsecret "$name"
 }
+
+# Run VS Code, or VSCodium if that's what is installed
+function _vscode() {
+  if (( $+commands[code] )); then
+    command code "$@"
+  elif (( $+commands[codium] )); then
+    command codium "$@"
+  else
+    echo "neither code nor codium is installed" >&2
+    return 1
+  fi
+}
+
+# Open the root of the current git repo in VS Code
+function v() {
+  local root
+  root="$(git rev-parse --show-toplevel)" || return 1
+  _vscode "$root"
+}
+
+# Open a list of folders together in one VS Code window
+function ovd() {
+  if [ $# -eq 0 ]; then
+    echo "usage: ovd <folder> [folder...]" >&2
+    return 1
+  fi
+  local dir
+  for dir in "$@"; do
+    if [ ! -d "$dir" ]; then
+      echo "ovd: not a folder: $dir" >&2
+      return 1
+    fi
+  done
+  _vscode "${@:A}"
+}
