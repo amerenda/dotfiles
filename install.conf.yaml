@@ -19,6 +19,7 @@
     ~/.bin: bin
     ~/.cbtrc: cbtrc
     ~/.config/hypr/hyprland.conf: hypr/hyprland.conf
+    ~/.config/hypr/hyprland.lua: hypr/hyprland.lua
     ~/.config/hypr/hypridle.conf: hypridle/hypridle.conf
     ~/.config/hypr/hyprlock.conf: hyprlock/hyprlock.conf
     ~/.config/hypr/hyprpaper.conf: hyprpaper/hyprpaper.conf

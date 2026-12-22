@@ -519,3 +519,20 @@ waybar, which was already partially Mocha-themed before this pass).
   - lid-handler only hibernates if <20% at lid close, and hypridle's idle
     suspend has no battery check, so a longer battery sleep can run flat.
 - Undo: `sudo systemctl disable --now power-monitor`, then delete the four files.
+
+## Hyprland 0.57 Lua config port + tmux oversized panes — 2026-12-22
+- The 2026-12-20 upgrade took Hyprland 0.56.2 -> 0.57.2, which only parses
+  Lua configs; hyprland.conf fails at line 2 ("unexpected symbol near '#'").
+  Added hypr/hyprland.lua (1:1 port, linked to ~/.config/hypr/ and added to
+  install.conf.yaml). hyprland.conf kept for reference, unused by 0.57+.
+- `hyprctl dispatch` also takes Lua in 0.57: updated the dpms commands in
+  hypridle.conf and workspace scroll in waybar/config.jsonc.
+- Takes effect at next login (running session was still 0.56.2).
+- tmux: panes drawn larger than the terminal were a 3.7c bug where
+  select-layout (used by tmux-resurrect) with a too-large saved layout leaves
+  the layout stuck. Not reproducible in 3.8a; needs a tmux server restart to
+  pick up. Workaround on 3.7c: resize-window, then unset window-size.
+- Fixed while porting: "terminal on workspace 1" rule now matches the real
+  class (`Alacritty`); Print / SUPER+Print copy the screenshot to the
+  clipboard; clipboard history uses `wl-paste --watch cliphist store`
+  (cliphist itself still has to be installed).
