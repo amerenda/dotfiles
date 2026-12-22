@@ -1,0 +1,19 @@
+# System packages — galp12 (System76 Lemur 12 Pro)
+# Format: package | source/install method | date added
+
+# === Custom / AUR ===
+evremap          | AUR (yay or manual build from github.com/wez/evremap)           | 2026-05-15
+wl-gammarelay-rs | AUR (yay)                                                       | 2026-08-06
+nordvpn-bin      | AUR (paru)                                                       | 2026-08-10
+colloid-catppuccin-gtk-theme-git | AUR (yay)                                    | 2026-08-15
+catppuccin-cursors-mocha         | AUR (yay)                                    | 2026-08-15
+btop-theme-catppuccin            | AUR (yay)                                    | 2026-08-15
+bws-bin                          | AUR (yay)                                    | 2026-09-06
+sddm-theme-catppuccin-git        | AUR (yay)                                    | 2026-08-15
+
+# === Official repo ===
+power-profiles-daemon | official (pacman), replaces system76-power                | 2026-12-22
+cliphist         | official (pacman)                                               | 2026-12-22
+powertop         | official (cachyos-extra-v3, pacman)                             | 2026-08-19
+fwupd            | official (pacman, pulls in fwupd-efi + passim)                  | 2026-08-19
+acpid            | official (pacman)                                               | 2026-08-30

@@ -30,6 +30,11 @@ Host murderbot
   HostName 10.100.20.19
   User alex
 
+Host archlinux
+  IdentityFile ~/.ssh/alex_id_ed25519
+  HostName 10.100.20.25
+  User alex
+
 Host mini
   IdentityFile ~/.ssh/alex_id_ed25519
   HostName 10.100.20.18

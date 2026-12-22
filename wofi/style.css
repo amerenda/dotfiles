@@ -1,0 +1,42 @@
+* {
+  font-family: "Fira Code Nerd Font", monospace;
+  font-size: 14px;
+}
+
+window {
+  background-color: #1e1e2e;
+  margin: 0px;
+  border: 2px solid #585b70;
+  border-radius: 8px;
+}
+
+#input {
+  background-color: #181825;
+  color: #cdd6f4;
+  border: 1px solid #585b70;
+  border-radius: 4px;
+  padding: 6px 10px;
+  margin: 6px;
+}
+
+#entry {
+  background-color: #1e1e2e;
+  color: #cdd6f4;
+  padding: 8px 12px;
+  border-radius: 4px;
+}
+
+#entry.active,
+#entry:selected {
+  background-color: #313244;
+  color: #89b4fa;
+}
+
+#text {
+  color: #cdd6f4;
+}
+
+#entry.active #text,
+#entry:selected #text {
+  color: #89b4fa;
+}
