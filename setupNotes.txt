@@ -551,5 +551,15 @@ waybar, which was already partially Mocha-themed before this pass).
 - cliphist installed.
 - NVMe ASPM NOT enabled: firmware reports it unsupported on slot SSD2
   (system76/firmware-open#692). Likely fix is moving the drive to slot SSD1.
-- Tested: 45s timed suspend through the new path resumes cleanly. Not yet
-  tested: real hibernate + resume, and the 8h conversion on battery.
+- Tested: 45s timed suspend through the new path resumes cleanly; real
+  hibernate + resume works (17:46:53 -> 17:47:26, same boot ID). Not yet
+  tested: the 8h conversion on battery.
+- First hibernate test lost the session: kernel 7.2.6 was still running after
+  the 12-20 upgrade to 7.3.9, and 7.3.9 rejected the 7.2.6 image
+  ("Unrecognized hibernate image header format!"). No guard added by choice:
+  REBOOT AFTER EVERY KERNEL UPGRADE, before letting the laptop sleep.
+- power-monitor logs: role now rotates daily, keeps 7 (was monthly, 6). Takes
+  effect on the next playbook run. logrotate only runs on AC power.
+- Merged main into the dotfiles: main's alacritty.toml is the desktop's, this
+  laptop's is now alacritty/alacritty-lemurpro.toml (picked by hostname in
+  install.conf.yaml).

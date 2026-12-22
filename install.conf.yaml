@@ -11,9 +11,10 @@
 
 - link:
     ~/.config/alacritty/alacritty.toml:
-      create: true
       path: alacritty/alacritty.toml
-      relink: true
+      if: '[ "$(uname -n)" != lemurpro ]'
+      create: true
+      force: true
     ~/.antigen.zsh: antigen/antigen.zsh
     ~/.antigen: antigen/
     ~/.bin: bin
@@ -50,3 +51,11 @@
   - [mkdir -p ~/.ssh/config.d, creating ssh config dir]
   - [bash ~/.scripts/selectOsConfig.sh]
   - [source ~/.zshrc, sourcing zsh]
+
+# lemurpro (laptop, Hyprland) has its own terminal theme
+- link:
+    ~/.config/alacritty/alacritty.toml:
+      path: alacritty/alacritty-lemurpro.toml
+      if: '[ "$(uname -n)" = lemurpro ]'
+      create: true
+      force: true
