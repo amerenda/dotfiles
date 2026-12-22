@@ -212,3 +212,15 @@ function tfws() {
   terraform workspace select "$@"
   direnv allow
 }
+
+ksu() {
+  if [ -z "${1:-}" ]; then
+    echo "usage: ksu <externalsecret> [namespace]" >&2
+    return 1
+  fi
+  local name="$1"
+  local ns="${2:-$(kubectl config view --minify -o jsonpath='{..namespace}')}"
+  ns="${ns:-default}"
+  kubectl -n "$ns" annotate externalsecret "$name" "force-sync=$(date +%s)" --overwrite \
+    && kubectl -n "$ns" get externalsecret "$name"
+}
