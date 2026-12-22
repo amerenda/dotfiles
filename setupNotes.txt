@@ -536,3 +536,4 @@ waybar, which was already partially Mocha-themed before this pass).
   class (`Alacritty`); Print / SUPER+Print copy the screenshot to the
   clipboard; clipboard history uses `wl-paste --watch cliphist store`
   (cliphist itself still has to be installed).
+- Added SUPER+SHIFT+V: pick an old clipboard item from cliphist via wofi.

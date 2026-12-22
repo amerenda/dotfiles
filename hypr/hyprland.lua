@@ -139,6 +139,9 @@ exec("XF86AudioPause", "playerctl play-pause", { locked = true })
 exec("XF86AudioPlay",  "playerctl play-pause", { locked = true })
 exec("XF86AudioPrev",  "playerctl previous", { locked = true })
 
+-- Clipboard history picker (cancelling leaves the clipboard alone)
+exec(mainMod .. " + SHIFT + V", [[item=$(cliphist list | wofi --dmenu) && [ -n "$item" ] && printf '%s' "$item" | cliphist decode | wl-copy]])
+
 -- Notification daemon toggle
 exec(mainMod .. " + A", "swaync-client -t -sw")
 
