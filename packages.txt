@@ -8,6 +8,7 @@ nordvpn-bin      | AUR (paru)                                                   
 colloid-catppuccin-gtk-theme-git | AUR (yay)                                    | 2026-08-15
 catppuccin-cursors-mocha         | AUR (yay)                                    | 2026-08-15
 btop-theme-catppuccin            | AUR (yay)                                    | 2026-08-15
+bws-bin                          | AUR (yay)                                    | 2026-09-06
 sddm-theme-catppuccin-git        | AUR (yay)                                    | 2026-08-15
 
 # === Official repo ===

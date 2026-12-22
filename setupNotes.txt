@@ -455,3 +455,67 @@ waybar, which was already partially Mocha-themed before this pass).
   Compare `battery-sample.timer`'s log across the next several real
   sleep cycles against the pre-existing ~2.4-5%/hr baseline to see if it
   helps.
+
+## SSH access from archlinux + LiteLLM MCP setup — 2026-09-06
+- Alex wanted password-less SSH from archlinux to lemp12 (this machine,
+  hostname `lemurpro`) using the existing `alex_id_ed25519` keypair already
+  present on both hosts.
+- Enabled and started `sshd.service` (was installed but disabled/inactive).
+  Added archlinux's `alex_id_ed25519.pub` to `~/.ssh/authorized_keys`.
+- First attempt used a `ufw allow from 10.100.20.0/24 to any port 22`
+  rule, assuming both hosts share the home LAN. That assumption was wrong:
+  `ip route get 10.100.20.25` from lemp12 resolves via `tailscale0` (table
+  52), not `wlan0` — lemp12's own `10.100.20.132/24` on wlan0 is a
+  *different, unrelated* network that coincidentally reuses the same
+  address range. archlinux is a real host on the actual home LAN
+  (`enp0s31f6`, static `10.100.20.25`) and cannot route to lemp12's WiFi
+  IP at all — ping and SSH both timed out. Deleted that ufw rule
+  afterward; it only exposed lemp12's SSH port on whatever WiFi network
+  it happens to be joined to, for no benefit.
+- Root cause of the reachability gap: archlinux's Tailscale was
+  `tailscaled active` but logged out (session expired, last seen 125d
+  ago). Ran `tailscale up` on archlinux, Alex completed the browser auth;
+  archlinux rejoined the tailnet as a new node (`archlinux-1`,
+  `100.110.103.17` — old `archlinux` node entry, `100.111.200.109`, is now
+  stale/offline and can be removed from the tailnet admin console later).
+- Real fix: SSH archlinux → lemp12 over Tailscale
+  (`100.76.249.102`/MagicDNS `lemurpro`), not the LAN IP. Tailscale
+  traffic bypasses ufw entirely (its own netfilter rules run before ufw's
+  chains, confirmed working with zero ufw rule needed), so no firewall
+  change was required once Tailscale was the transport. Added a `Host
+  lemurpro` entry to archlinux's `~/.ssh/config` pointing at the Tailscale
+  IP. Verified end-to-end with `ssh archlinux 'ssh lemurpro whoami'`.
+- Net lemp12 state change: `sshd.service` now enabled+active (new,
+  intentional exposure — Tailscale-reachable only, ufw still default-deny
+  with no SSH rule). No LAN-facing firewall change persisted.
+- Also installed `bws-bin` (AUR) on lemp12 while separately setting up
+  Claude Code's LiteLLM MCP aggregator config here — see packages.txt.
+
+## power-monitor: record awake draw, sleep blockers and per-sleep cost — 2026-12-22
+- Why: laptop keeps being found dead on lid open. /var/log/battery-sample.log
+  shows a steady ~2.0%/h loss across nearly every multi-hour battery sleep since
+  late Sept (about 1.4W; 80% lasts ~40h). The dead boots (last: 12-01, 12-09)
+  end at `PM: suspend entry (s2idle)`. The capacity log could not say where
+  the power goes, so this adds that.
+- `/usr/local/bin/power-monitor` (Python stdlib, no new packages):
+  - `power-monitor.service`: samples every 60s while awake (battery watts,
+    CPU package energy, top CPU users, sleep/idle inhibitors, active devices).
+  - `/usr/lib/systemd/system-sleep/power-monitor.sh`: snapshots before/after
+    each sleep: drain, CPU package watts, C-state/S0ix share, wake IRQ. A sleep
+    that never resumed is logged as such on the next boot.
+  - Never arms an alarm or wakes the machine.
+  - Data: `/var/log/power-monitor/{awake,sleep}.jsonl`, rotated monthly by
+    `/etc/logrotate.d/power-monitor`. Read with `power-monitor report [DAYS]`.
+- Hand-installed, NOT in Ansible (battery-bracket.sh, radio-off.sh and
+  lid-handler.sh say "Ansible managed", but their source was not found in
+  any ansible-playbooks branch).
+- Found, not changed:
+  - Package reaches C8 but never C10; S0ix residency still 0 (fw 2025-07-24).
+  - NVMe link (00:06.0 -> 01:00.0) now has ASPM disabled and the root port
+    reports "ASPM not supported". The 2026-08-19 note recorded L1 as enabled.
+    Possible C10 blocker, unproven.
+  - `/usr/local/bin/power-man.sh` calls powerprofilesctl, which is not
+    installed, so the AC/battery profile switch does nothing.
+  - lid-handler only hibernates if <20% at lid close, and hypridle's idle
+    suspend has no battery check, so a longer battery sleep can run flat.
+- Undo: `sudo systemctl disable --now power-monitor`, then delete the four files.
