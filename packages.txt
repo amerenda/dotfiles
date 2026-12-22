@@ -12,7 +12,8 @@ bws-bin                          | AUR (yay)                                    
 sddm-theme-catppuccin-git        | AUR (yay)                                    | 2026-08-15
 
 # === Official repo ===
-system76-power   | official (cachyos repo, pacman)                                 | 2026-08-15
+power-profiles-daemon | official (pacman), replaces system76-power                | 2026-12-22
+cliphist         | official (pacman)                                               | 2026-12-22
 powertop         | official (cachyos-extra-v3, pacman)                             | 2026-08-19
 fwupd            | official (pacman, pulls in fwupd-efi + passim)                  | 2026-08-19
 acpid            | official (pacman)                                               | 2026-08-30

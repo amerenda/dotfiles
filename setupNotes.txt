@@ -537,3 +537,19 @@ waybar, which was already partially Mocha-themed before this pass).
   clipboard; clipboard history uses `wl-paste --watch cliphist store`
   (cliphist itself still has to be installed).
 - Added SUPER+SHIFT+V: pick an old clipboard item from cliphist via wofi.
+
+## Hibernate after 8h asleep, AC power profiles, cliphist (Ansible) — 2026-12-22
+- Applied from ansible-playbooks branch feat/lemp12-sleep-power (roles
+  sleep-policy and ac-power-profile). Supersedes the "NOT in Ansible" and
+  "not changed" lines of the power-monitor entry above.
+- Every suspend is now suspend-then-hibernate: 8h on battery, then hibernate.
+  Files: /etc/systemd/sleep.conf.d/10-hibernate-delay.conf and
+  /etc/systemd/system/systemd-suspend.service.d/10-then-hibernate.conf.
+  SuspendEstimationSec is also 8h to avoid systemd's default hourly wake.
+- system76-power removed, power-profiles-daemon installed: performance on AC,
+  power-saver on battery (99-battery.rules -> ac-power-profile.service).
+- cliphist installed.
+- NVMe ASPM NOT enabled: firmware reports it unsupported on slot SSD2
+  (system76/firmware-open#692). Likely fix is moving the drive to slot SSD1.
+- Tested: 45s timed suspend through the new path resumes cleanly. Not yet
+  tested: real hibernate + resume, and the 8h conversion on battery.
