@@ -156,9 +156,17 @@ function notify() {
 }
 
 
+# Toggle NordVPN. Its firewall blocks Tailscale traffic, so a Tailscale exit node
+# is turned off before connecting.
 function nvpn(){
     if value=$(nordvpn status | grep Disconnected)
     then
+        if tailscale status --json 2>/dev/null | jq -e '.ExitNodeStatus != null' >/dev/null
+        then
+            echo "Tailscale exit node Connected. Disconnecting now."
+            tailscale set --exit-node= || return 1
+            echo "Tailscale exit node Disconnected."
+        fi
         echo "NordVPN Disconnected. Connecting now."
         nordvpn connect
     elif value=$(nordvpn status | grep Connected)
@@ -166,6 +174,57 @@ function nvpn(){
         echo "NordVPN Connected. Disconnecting now."
         nordvpn disconnect
     fi
+}
+
+# Toggle a Tailscale exit node. The node is looked up on every call: any online
+# peer tagged tag:k8s (the k3s Tailscale connectors) that offers an exit node.
+# NordVPN is disconnected first, since its firewall blocks Tailscale traffic.
+function tvpn(){
+    local ts node try
+
+    ts=$(tailscale status --json 2>/dev/null)
+    if [[ -z "$ts" ]]; then
+        echo "Can't reach tailscaled. Is the service running?" >&2
+        return 1
+    fi
+
+    if [[ $(jq -r '.BackendState' <<< "$ts") == "Running" ]] &&
+        jq -e '.ExitNodeStatus != null' <<< "$ts" >/dev/null; then
+        echo "Tailscale exit node Connected. Disconnecting now."
+        tailscale set --exit-node= || return 1
+        echo "Tailscale exit node Disconnected."
+        return
+    fi
+
+    if (( $+commands[nordvpn] )) && nordvpn status | grep -q 'Status: Connected'; then
+        echo "NordVPN Connected. Disconnecting now."
+        nordvpn disconnect || return 1
+    fi
+
+    if [[ $(jq -r '.BackendState' <<< "$ts") != "Running" ]]; then
+        echo "Tailscale Disconnected. Connecting now."
+        tailscale up || return 1
+    else
+        echo "Tailscale exit node Disconnected. Connecting now."
+    fi
+
+    # Right after connecting, peers can take a few seconds to show as online
+    for try in {1..10}; do
+        node=$(tailscale status --json 2>/dev/null | jq -r '
+            [.Peer[]? | select(.ExitNodeOption and .Online
+                and ((.Tags // []) | index("tag:k8s")))]
+            | sort_by(.DNSName) | .[0] // empty
+            | "\(.TailscaleIPs[0]) \(.DNSName | split(".")[0])"')
+        [[ -n "$node" ]] && break
+        sleep 1
+    done
+    if [[ -z "$node" ]]; then
+        echo "No online k3s exit node found." >&2
+        return 1
+    fi
+
+    tailscale set --exit-node="${node%% *}" || return 1
+    echo "Tailscale exit node Connected: ${node#* }"
 }
 
 function de() {
