@@ -600,3 +600,8 @@ waybar, which was already partially Mocha-themed before this pass).
 - `charge` writes /run/udev/rules.d/99-charge-limit.rules, which sorts after
   that rule and is gone after a reboot.
 - Undo: `charge 80`, or delete the /run rule and run `sudo udevadm control --reload`.
+
+## Waybar power profile icon — 2026-12-24
+- Battery pill now also shows the power profile (group/power in
+  waybar/config.jsonc): leaf = power-saver, scales = balanced, gauge =
+  performance. Click the icon to switch; plugging or unplugging resets it.
