@@ -14,7 +14,7 @@
 /* Bento block for all modules */
 .module,
 #workspaces, #window, #temperature, #tray,
-#clock, #pulseaudio, #network, #backlight, #battery {
+#clock, #pulseaudio, #network, #backlight, #power {
   background: rgba(20, 20, 28, 0.75);
   border-radius: 10px;
   padding: 4px 10px;
@@ -61,3 +61,23 @@ button.active {
   background: rgba(243, 139, 168, 0.15);
   border-color: rgba(243, 139, 168, 0.3);
 }
+
+/* Power profile + battery: one shared pill, set on #power above */
+#power-profiles-daemon, #battery {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  margin: 0;
+  padding: 0;
+}
+
+#power-profiles-daemon {
+  font-size: 16px;
+  padding-right: 9px;
+  margin-right: 9px;
+  border-right: 1px solid rgba(205, 214, 244, 0.25);
+}
+
+#power-profiles-daemon.power-saver { color: #a6e3a1; }
+#power-profiles-daemon.balanced    { color: #89b4fa; }
+#power-profiles-daemon.performance { color: #fab387; }

@@ -6,7 +6,7 @@
 
   "modules-left": ["hyprland/workspaces"],
   "modules-center": ["hyprland/window"],
-  "modules-right": ["custom/temperature", "tray", "clock", "pulseaudio", "network", "backlight", "battery"],
+  "modules-right": ["custom/temperature", "tray", "clock", "pulseaudio", "network", "backlight", "group/power"],
 
   "hyprland/workspaces": {
     "format": "{icon}",
@@ -76,9 +76,27 @@
     "tooltip": false
   },
 
+  // Power profile icon and battery share one pill. Click the icon to switch profile.
+  "group/power": {
+    "orientation": "inherit",
+    "modules": ["power-profiles-daemon", "battery"]
+  },
+
+  "power-profiles-daemon": {
+    "format": "{icon}",
+    "format-icons": {
+      "default": "\uf0e4",
+      "performance": "\uf0e4",
+      "balanced": "\uf24e",
+      "power-saver": "\uf06c"
+    },
+    "tooltip-format": "Power profile: {profile}"
+  },
+
   "battery": {
     "format": "{icon} {capacity}%",
-    "format-icons": ["🔋", "🪫"],
+    "format-charging": "⚡ {capacity}%",
+    "format-icons": ["🪫", "🔋"],
     "states": {"good": 90},
     "tooltip-format": "{time}\n{capacity}%"
   }
