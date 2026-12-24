@@ -17,3 +17,5 @@ cliphist         | official (pacman)                                            
 powertop         | official (cachyos-extra-v3, pacman)                             | 2026-08-19
 fwupd            | official (pacman, pulls in fwupd-efi + passim)                  | 2026-08-19
 acpid            | official (pacman)                                               | 2026-08-30
+caelestia-shell  | AUR (with caelestia-cli, quickshell-git)                        | 2026-12-24
+wtype            | official (pacman), types keys to test launchers and menus       | 2026-12-24

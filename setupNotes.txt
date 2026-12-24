@@ -605,3 +605,24 @@ waybar, which was already partially Mocha-themed before this pass).
 - Battery pill now also shows the power profile (group/power in
   waybar/config.jsonc): leaf = power-saver, scales = balanced, gauge =
   performance. Click the icon to switch; plugging or unplugging resets it.
+
+## Caelestia shell trial (Quickshell) + Calma fonts — 2026-12-24
+- Installed caelestia-shell 2.6.0, caelestia-cli 1.1.4 and quickshell-git (AUR).
+  Install aur/quickshell-git first: paru otherwise picks CachyOS's noctalia-qs,
+  a fork for another shell that also "provides" quickshell-git.
+- Starts at login through ~/.scripts/desktop-shell.sh caelestia, which falls back
+  to waybar, swaync and hyprpaper if it does not come up. Run it with "waybar"
+  to switch for the current session.
+- Config: caelestia/shell.json and cli.json. Its idle, lock-before-sleep and app
+  theming are off, so hypridle/hyprlock and the GTK/btop/terminal themes stay.
+- SUPER+space opens its launcher when it runs, otherwise wofi.
+- Wallpapers: ~/Pictures/Wallpapers, picked with `>wallpaper` in the launcher.
+- Calma fonts copied to ~/.local/share/fonts/calma (github n3ptune-plan3t).
+- ~/.config/caelestia/shell.json is a local copy, seeded from the repo, so the
+  weather location stays out of this public repo.
+- Weather town: "Weather location" in the launcher (scripts/weather-location.py).
+- Our patches (battery percentage, weather back to automatic): caelestia/patches/. The switch
+  script rebuilds ~/.config/quickshell/caelestia from the installed package on
+  each start and patches it; a patch that no longer fits is skipped.
+- Undo: desktop-shell.sh waybar, change the autostart line in hypr/hyprland.lua, then
+  `sudo pacman -Rs caelestia-shell caelestia-cli quickshell-git`.

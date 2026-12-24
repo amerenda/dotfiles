@@ -3,7 +3,8 @@
 -- Lua port of hyprland.conf (Hyprland 0.57+ only reads Lua configs)
 
 local terminal = "alacritty"
-local menu     = "wofi --show drun"
+-- Caelestia launcher when that shell is running, otherwise wofi
+local menu     = "qs -c caelestia ipc call drawers toggle launcher || wofi --show drun"
 local mainMod  = "SUPER"
 
 ---- MONITOR ----
@@ -11,10 +12,8 @@ hl.monitor({ output = "", mode = "preferred", position = "auto", scale = "auto" 
 
 ---- AUTOSTART ----
 hl.on("hyprland.start", function()
-    hl.exec_cmd("waybar")
-    hl.exec_cmd("hyprpaper")
-    hl.exec_cmd("~/.scripts/set-wallpaper.sh")
-    hl.exec_cmd("swaync")
+    -- Bar, wallpaper, notifications and launcher. Falls back to waybar if it fails.
+    hl.exec_cmd("~/.scripts/desktop-shell.sh caelestia")
     hl.exec_cmd("hypridle")
     hl.exec_cmd("wl-gammarelay-rs run")
     hl.exec_cmd("~/.scripts/fullscreen-idle-inhibit.sh")

@@ -8,6 +8,8 @@
   - [git submodule foreach git pull origin master, updating submodules]
   - [mkdir -p ~/.gnupg, creating gnupg dir]
   - [chmod -R 0700 ~/.gnupg, setting permissions on gnupg folder]
+  # Copied, not linked: the shell saves settings here, including the weather location
+  - ['mkdir -p ~/.config/caelestia && cp -n caelestia/shell.json ~/.config/caelestia/ || true', seeding caelestia config]
 
 - link:
     ~/.config/alacritty/alacritty.toml:
@@ -30,6 +32,15 @@
     ~/.config/wofi/config: wofi/config
     ~/.config/wofi/style.css: wofi/style.css
     ~/.config/swaync/style.css: swaync/style.css
+    ~/.config/caelestia/cli.json:
+      create: true
+      path: caelestia/cli.json
+    ~/.local/share/applications/caelestia-settings.desktop:
+      create: true
+      path: applications/caelestia-settings.desktop
+    ~/.local/share/applications/weather-location.desktop:
+      create: true
+      path: applications/weather-location.desktop
     ~/.dotfiles: ''
     ~/.gitconfig: gitconfig
     ~/.gitignore_global: gitignore_global
