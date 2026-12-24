@@ -1,0 +1,84 @@
+{
+    "appearance": {
+        "font": {
+            "clock": "Calma Sans",
+            "workspaces": "Calma Sans",
+            "headline": {
+                "family": "Calma Sans"
+            },
+            "title": {
+                "family": "Calma Sans"
+            },
+            "body": {
+                "family": "Calma Sans"
+            },
+            "label": {
+                "family": "Calma Sans"
+            },
+            "mono": {
+                "family": "Calma Mono"
+            }
+        }
+    },
+    "general": {
+        "apps": {
+            "terminal": [
+                "alacritty"
+            ]
+        },
+        "idle": {
+            "lockBeforeSleep": false,
+            "timeouts": []
+        }
+    },
+    "paths": {
+        "wallpaperDir": "~/Pictures/Wallpapers"
+    },
+    "bar": {
+        "tray": {
+            "compact": true
+        },
+        "entries": [
+            {
+                "id": "logo",
+                "enabled": true
+            },
+            {
+                "id": "workspaces",
+                "enabled": true
+            },
+            {
+                "id": "spacer",
+                "enabled": true
+            },
+            {
+                "id": "activeWindow",
+                "enabled": false
+            },
+            {
+                "id": "spacer",
+                "enabled": true
+            },
+            {
+                "id": "tray",
+                "enabled": true
+            },
+            {
+                "id": "clock",
+                "enabled": true
+            },
+            {
+                "id": "statusIcons",
+                "enabled": true
+            },
+            {
+                "id": "power",
+                "enabled": true
+            }
+        ]
+    },
+    "services": {
+        "clockFormat": "TwentyFourHour",
+        "weatherUnits": "Celsius"
+    }
+}

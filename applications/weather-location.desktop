@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Weather location
+Comment=Change the town used for the weather
+Exec=/home/alex/.scripts/weather-location.py
+Icon=weather-few-clouds
+Categories=Settings;

@@ -1,0 +1,10 @@
+--- a/services/Weather.qml	2026-12-24 11:29:14.605507498 -0500
++++ b/services/Weather.qml	2026-12-24 11:29:14.620500002 -0500
+@@ -337,6 +337,7 @@
+ 
+     Connections {
+         function onWeatherLocationChanged(): void {
++            root.loc = ""; // Otherwise going back to automatic keeps the old position
+             root.reload();
+         }
+ 

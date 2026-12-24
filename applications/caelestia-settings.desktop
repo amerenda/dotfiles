@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Settings
+Comment=Desktop settings: wallpaper, colours, units, bar and panels
+Exec=caelestia shell nexus open
+Icon=preferences-system
+Categories=Settings;
