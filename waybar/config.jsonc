@@ -78,7 +78,8 @@
 
   "battery": {
     "format": "{icon} {capacity}%",
-    "format-icons": ["🔋", "🪫"],
+    "format-charging": "⚡ {capacity}%",
+    "format-icons": ["🪫", "🔋"],
     "states": {"good": 90},
     "tooltip-format": "{time}\n{capacity}%"
   }

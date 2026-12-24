@@ -583,3 +583,10 @@ waybar, which was already partially Mocha-themed before this pass).
 - Undo: `systemctl --user enable --now psd` with Firefox closed.
 - Leftover copies in ~/.config/mozilla/firefox (~1.5 GB) can be deleted once
   the restored profile is confirmed good.
+
+## Waybar charging icon — 2026-12-23
+- waybar/config.jsonc battery module: added `format-charging` so the bar shows
+  ⚡ instead of the battery icon while charging.
+- Swapped battery `format-icons` to 🪫, 🔋 (Waybar orders low to high; they were
+  backwards).
+- Undo: remove the `format-charging` line, then `pkill -USR2 -x waybar`.
