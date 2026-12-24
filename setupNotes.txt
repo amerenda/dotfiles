@@ -563,3 +563,23 @@ waybar, which was already partially Mocha-themed before this pass).
 - Merged main into the dotfiles: main's alacritty.toml is the desktop's, this
   laptop's is now alacritty/alacritty-lemurpro.toml (picked by hostname in
   install.conf.yaml).
+
+## Battery charge limit raised to 100% — 2026-12-22
+- BAT0 charge_control_start/end_threshold: 75/80 -> 96/100, written to sysfs by
+  hand. No config manages this; persistence across reboot not checked.
+- Undo: echo 75 | sudo tee /sys/class/power_supply/BAT0/charge_control_start_threshold;
+  echo 80 | sudo tee /sys/class/power_supply/BAT0/charge_control_end_threshold
+
+## Firefox profile restored, profile-sync-daemon disabled — 2026-12-23
+- Symptom: Firefox signed out everywhere after the 12-20 upgrade. psd 7.04 had
+  left a stale 2026-05-14 `*-backup` dir it could not replace; after the
+  upgrade to 8.0, the 12-22 17:43 boot restored that copy and moved the real
+  profile to `fwn0umca.default-release-old-profile-20261222_174331`.
+- Fix: copied that old profile back to `fwn0umca.default-release` in
+  ~/.config/mozilla/firefox. The May-based one is kept as
+  `fwn0umca.default-release-may-copy-replaced-20261223`.
+- Disabled psd (package still installed): the profile lived in RAM with hourly
+  copies to disk, a bad fit while this laptop has unclean shutdowns.
+- Undo: `systemctl --user enable --now psd` with Firefox closed.
+- Leftover copies in ~/.config/mozilla/firefox (~1.5 GB) can be deleted once
+  the restored profile is confirmed good.
