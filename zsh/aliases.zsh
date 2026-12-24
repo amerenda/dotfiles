@@ -318,3 +318,38 @@ function ovd() {
   done
   _vscode "${@:A}"
 }
+
+# Set the laptop's max charge: charge [20-100], default 80. Lasts until reboot.
+# /etc/udev/rules.d/99-battery-threshold.rules sets 75/80 again on every battery
+# event, so other limits need a rule that sorts after it. /run is cleared at boot.
+function charge() {
+  local limit="${1:-80}" bat=/sys/class/power_supply/BAT0
+  local rule=/run/udev/rules.d/99-charge-limit.rules
+  if [[ $# -gt 1 || "$limit" != <20-100> ]]; then
+    echo "usage: charge [20-100]  (default 80)" >&2
+    return 1
+  fi
+  if [[ ! -e $bat/charge_control_end_threshold ]]; then
+    echo "charge: this machine has no charge limit control" >&2
+    return 1
+  fi
+
+  limit=$((10#$limit))
+  # Start may never be above end, so going up from 75/80 has to write end first
+  local start=$((limit - 5))
+  local -a set=("ATTR{charge_control_start_threshold}=\"$start\"" "ATTR{charge_control_end_threshold}=\"$limit\"")
+  (( limit > 80 )) && set=("${(@Oa)set}")
+
+  sudo mkdir -p ${rule:h} || return 1
+  print -r -- "SUBSYSTEM==\"power_supply\", KERNEL==\"BAT0\", ${(j:, :)set}" |
+    sudo tee $rule >/dev/null || return 1
+  sudo udevadm control --reload &&
+    sudo udevadm trigger --settle --action=change $bat || return 1
+
+  local now="$(<$bat/charge_control_start_threshold)/$(<$bat/charge_control_end_threshold)"
+  if [[ "$now" != "$start/$limit" ]]; then
+    echo "charge: wanted $start/$limit, but the battery reports $now" >&2
+    return 1
+  fi
+  echo "Charge limit: $limit% (resumes below $start%). Battery: $(<$bat/capacity)%, $(<$bat/status)."
+}
