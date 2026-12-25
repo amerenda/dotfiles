@@ -626,3 +626,10 @@ waybar, which was already partially Mocha-themed before this pass).
   each start and patches it; a patch that no longer fits is skipped.
 - Undo: desktop-shell.sh waybar, change the autostart line in hypr/hyprland.lua, then
   `sudo pacman -Rs caelestia-shell caelestia-cli quickshell-git`.
+
+## Obsidian wide notes snippet — 2026-12-24
+- Added .obsidian/snippets/wide.css in the Obsidian vault and enabled it in
+  .obsidian/appearance.json. Notes with `cssclasses: wide` use the full pane
+  width, and kanban columns shrink to fit (160px minimum). Not synced to
+  other devices.
+- Undo: turn off "wide" in Settings > Appearance > CSS snippets.
