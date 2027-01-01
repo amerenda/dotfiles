@@ -274,7 +274,7 @@ function tfws() {
 
 ksu() {
   if [ -z "${1:-}" ]; then
-    echo "usage: ksu <externalsecret> [namespace]" >&2
+    echo "usage: kes <externalsecret> [namespace]" >&2
     return 1
   fi
   local name="$1"
@@ -283,6 +283,7 @@ ksu() {
   kubectl -n "$ns" annotate externalsecret "$name" "force-sync=$(date +%s)" --overwrite \
     && kubectl -n "$ns" get externalsecret "$name"
 }
+alias kes="ksu"
 
 # Run VS Code, or VSCodium if that's what is installed
 function _vscode() {

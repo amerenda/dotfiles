@@ -1,0 +1,52 @@
+--- a/modules/drawers/Interactions.qml	2027-01-01 12:09:50.987131272 -0500
++++ b/modules/drawers/Interactions.qml	2027-01-01 12:09:51.026871164 -0500
+@@ -19,6 +19,8 @@
+     required property bool fullscreen
+ 
+     property point dragStart
++    readonly property int dashboardEdge: 4 // px from the top of the screen
++    readonly property int dashboardDelay: 300 // ms
+     property bool dashboardShortcutActive
+     property bool osdShortcutActive
+     property bool utilitiesShortcutActive
+@@ -67,6 +69,8 @@
+     onPressed: event => dragStart = Qt.point(event.x, event.y)
+     onContainsMouseChanged: {
+         if (!containsMouse) {
++            dashboardHoverTimer.stop();
++
+             // Only hide if not activated by shortcut
+             if (!osdShortcutActive) {
+                 screenState.osd = false;
+@@ -218,7 +222,13 @@
+ 
+         // Always update visibility based on hover if not in shortcut mode
+         if (!dashboardShortcutActive) {
+-            screenState.dashboard = showDashboard;
++            // Only open after resting at the very top edge, so passing by does not trigger it
++            if (screenState.dashboard)
++                screenState.dashboard = showDashboard;
++            else if (showDashboard && y < dashboardEdge)
++                dashboardHoverTimer.start();
++            else
++                dashboardHoverTimer.stop();
+         } else if (showDashboard) {
+             // If hovering over dashboard area while in shortcut mode, transition to hover control
+             dashboardShortcutActive = false;
+@@ -252,6 +262,16 @@
+         }
+     }
+ 
++    Timer {
++        id: dashboardHoverTimer
++
++        interval: root.dashboardDelay
++        onTriggered: {
++            if (root.containsMouse && !root.fullscreen && !root.popouts.isDetached)
++                root.screenState.dashboard = true;
++        }
++    }
++
+     // Monitor individual visibility changes
+     Connections {
+         function onLauncherChanged() {

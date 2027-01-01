@@ -633,3 +633,17 @@ waybar, which was already partially Mocha-themed before this pass).
   width, and kanban columns shrink to fit (160px minimum). Not synced to
   other devices.
 - Undo: turn off "wide" in Settings > Appearance > CSS snippets.
+
+## Charger popups off (temporary) — 2026-12-26
+- The charger connection is flapping (AC on/off every few seconds), so the
+  "Charger plugged in/unplugged" toasts are off: utilities.toasts.chargingChanged
+  = false in ~/.config/caelestia/shell.json (local copy only, not the repo's).
+  Do Not Disturb does not affect these toasts. Low battery warnings stay on.
+- Undo: set it to true, or use the toggle in Caelestia's notification settings.
+
+## Dashboard hover delay — 2027-01-01
+- caelestia/patches/dashboard-hover-delay.patch: the top dashboard opens only
+  after the pointer rests in the top 4px for 300ms (was: instantly, anywhere on
+  the top border). Tune dashboardEdge / dashboardDelay in the patch, then run
+  `~/.scripts/desktop-shell.sh caelestia`.
+- Undo: delete the patch and run the same command.
